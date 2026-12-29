@@ -1,0 +1,80 @@
+_exclude:
+  - copier.yml
+  - copier.yaml
+  - scripts
+  - .git
+  - "*.py[co]"
+  - __pycache__
+  - .DS_Store
+  - .svn
+  - "~*"
+
+project_name:
+  type: str
+  help: 项目名称（将自动规范化并用于 pyproject.name 与 src 包目录）
+  default: my-project
+  validator: >-
+    {% set dist = project_name.strip().lower().replace('_', ' ').replace('-', ' ').split() | join('-') %}
+    {% set pkg = dist.replace('-', '_') %}
+    {% if not (dist | regex_search('^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$')) %}
+    项目名无法规范化为合法名称（当前结果：{{ dist }}），请使用字母、数字、空格、下划线或连字符。
+    {% elif pkg in ['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield'] %}
+    项目名规范化后的包目录 "{{ pkg }}" 是 Python 关键字，请更换项目名。
+    {% endif %}
+
+distribution_name:
+  type: str
+  when: false
+  default: "{{ project_name.strip().lower().replace('_', ' ').replace('-', ' ').split() | join('-') }}"
+
+package_name:
+  type: str
+  when: false
+  default: "{{ distribution_name | replace('-', '_') }}"
+
+author_name:
+  type: str
+  help: 作者姓名（默认从 git config user.name 读取；git 未配置时可通过 --data author_name=... 提供）
+  default: ""
+  ask: false
+
+author_email:
+  type: str
+  help: 作者邮箱（默认从 git config user.email 读取；git 未配置时可通过 --data author_email=... 提供）
+  default: ""
+  ask: false
+
+skills:
+  type: str
+  help: 选择要安装的 skills 包（可多选，在终端中用空格勾选）
+  multiselect: true
+  choices:
+    # 在此继续添加可选的 skills 包仓库（owner/repo）
+    - obra/superpowers
+  default:
+    - obra/superpowers
+
+extra_skills:
+  type: str
+  help: 额外要安装的 skills 包（逗号分隔，可选，例如 owner/repo）
+  default: ""
+
+_tasks:
+  - command:
+      - "{{ _copier_python }}"
+      - "{{ _copier_conf.src_path }}/scripts/post_gen.py"
+      - "project"
+      - "{{ author_name }}"
+      - "{{ author_email }}"
+  - command:
+      - "{{ _copier_python }}"
+      - "{{ _copier_conf.src_path }}/scripts/post_gen.py"
+      - "git"
+    when: "{{ _copier_operation == 'copy' }}"
+  - command:
+      - "{{ _copier_python }}"
+      - "{{ _copier_conf.src_path }}/scripts/post_gen.py"
+      - "skills"
+      - "{{ skills | to_json }}"
+      - "{{ extra_skills }}"
+    when: "{{ _copier_operation == 'copy' }}"

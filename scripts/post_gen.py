@@ -130,10 +130,27 @@ def parse_cuda_output(text: str) -> str | None:
     return None
 
 
+def parse_cuda_version_env(value: str) -> str | None:
+    match = re.fullmatch(r"\s*(\d+)\.(\d+)(?:\.\d+)?\s*", value)
+    if match:
+        return f"cu{match.group(1)}{match.group(2)}"
+    return None
+
+
 def detect_cuda_tag() -> str | None:
     if not has_nvidia_gpu():
         print("未检测到 NVIDIA 显卡，跳过 PyTorch CUDA 索引配置。")
         return None
+
+    cuda_version = os.environ.get("CUDA_VERSION", "")
+    if cuda_version.strip():
+        tag = parse_cuda_version_env(cuda_version)
+        if tag:
+            return tag
+        print(
+            f"警告: 无法解析环境变量 CUDA_VERSION={cuda_version!r}，尝试自动检测本地 CUDA 版本。",
+            file=sys.stderr,
+        )
 
     nvidia_smi = shutil.which("nvidia-smi")
     if nvidia_smi:

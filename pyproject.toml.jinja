@@ -19,12 +19,12 @@ default = true
 
 # __PYTORCH_INDEX_START__
 [[tool.uv.index]]
-name = "pytorch-__CUDA_TAG__"
+name = "pytorch"
 url = "https://download.pytorch.org/whl/__CUDA_TAG__"
 explicit = true
 
 [tool.uv.sources]
-torch = { index = "pytorch-__CUDA_TAG__" }
+torch = { index = "pytorch" }
 # __PYTORCH_INDEX_END__
 
 [dependency-groups]
